@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>Своя игра — 5 тем на поле</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            background: #f0f4f8;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            padding: 12px;
+            touch-action: manipulation;
+        }
+
+        .screen {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 28px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            text-align: center;
+            color: #b45309;
+            margin: 0 0 16px 0;
+        }
+
+        h2, h3 {
+            color: #2b7a4b;
+            margin: 0 0 12px 0;
+        }
+
+        input, button, select {
+            font-size: 16px;
+            padding: 12px 16px;
+            border-radius: 40px;
+            border: 1px solid #ddd;
+            font-family: inherit;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        button {
+            background: #2b7a4b;
+            color: white;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.97);
+            background: #1e5a38;
+        }
+
+        .players-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .player-tag {
+            background: #e8f0fe;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 14px;
+        }
+
+        /* 5 колонок — ровно 5 тем, без прокрутки */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            background: #fff6e8;
+            border-radius: 20px;
+            padding: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .header, .cell {
+            background: #fff6e8;
+            border-radius: 16px;
+            padding: 12px 4px;
+            text-align: center;
+            font-weight: bold;
+            border: 1px solid #f0e0c0;
+        }
+
+        .header {
+            background: #2d5f6e;
+            color: white;
+            font-size: 0.8rem;
+            word-break: break-word;
+            line-height: 1.3;
+        }
+
+        .cell {
+            font-size: 24px;
+            font-weight: 800;
+            color: #2b4f3b;
+            cursor: pointer;
+            transition: 0.05s linear;
+        }
+
+        .cell:active {
+            background: #ffe0b5;
+            transform: scale(0.96);
+        }
+
+        .used {
+            background: #e9ecef !important;
+            color: #9ca3af !important;
+            text-decoration: line-through;
+            pointer-events: none;
+        }
+
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            background: #f8fafc;
+            padding: 12px 16px;
+            border-radius: 40px;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 32px;
+            padding: 24px 20px;
+            max-width: 550px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .answer {
+            display: none;
+            background: #e6f4ea;
+            padding: 14px;
+            border-radius: 20px;
+            margin: 12px 0;
+            border-left: 5px solid #2b7a4b;
+            font-size: 1rem;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .actions button, .actions select {
+            flex: 1;
+            min-width: 85px;
+            margin-bottom: 0;
+        }
+
+        .footer-tip {
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            margin-top: 16px;
+        }
+
+        .flex-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        button.small {
+            width: auto;
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .theme-badge {
+            background: #e9ecef;
+            border-radius: 20px;
+            padding: 4px 10px;
+            font-size: 11px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ЭКРАН НАСТРОЕК -->
+<div id="setup" class="screen">
+    <h1>🎲 Своя игра<br>5 тем на поле</h1>
+    <div class="card">
+        <h3>👥 Игроки</h3>
+        <input type="text" id="playerName" placeholder="Имя" autocomplete="off">
+        <button onclick="addPlayer()">➕ Добавить</button>
+        <div id="players" class="players-list"></div>
+        <button onclick="startGame()" style="margin-top: 16px;">🚀 Начать игру</button>
+    </div>
+    <div class="footer-tip">⭐ При каждом запуске и сбросе — 5 случайных тем из большой коллекции (12+ тем). Вопросы 100–500 по сложности.</div>
+</div>
+
+<!-- ЭКРАН ИГРЫ -->
+<div id="game" class="screen" style="display:none">
+    <div class="flex-header">
+        <h2>🎯 Игровое поле (5 тем)</h2>
+        <div style="display: flex; gap: 8px;">
+            <button onclick="resetGameBoard()" class="small" style="background:#3c6e71;">🔄 Сбросить темы</button>
+            <button onclick="exitToSetup()" class="small" style="background:#c2410c;">🏠 Выход</button>
+        </div>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="card" style="margin-top: 16px;">
+        <h3>🏆 Счёт</h3>
+        <div id="scores"></div>
+    </div>
+    <div class="footer-tip">🎤 Нажмите на ячейку → обсудите ответ → «Показать ответ» → начислите баллы</div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО -->
+<div id="modal" class="modal">
+    <div class="modal-content">
+        <h2 id="qTitle"></h2>
+        <div id="questionText" style="font-size: 1.2rem; line-height: 1.4; margin: 8px 0;"></div>
+        <div id="answerBlock" class="answer"></div>
+        <div class="actions">
+            <button onclick="showAnswer()">🔍 Показать ответ</button>
+            <select id="playerSelect"></select>
+            <button onclick="award(1)">✅ Верно (+)</button>
+            <button onclick="award(-1)">❌ Неверно (-)</button>
+            <button onclick="closeModal()">✖ Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ======================= БОЛЬШОЙ БАНК ТЕМ И ВОПРОСОВ =======================
+    // ВСЕ ТЕМЫ (12+). При запуске случайно выбираются 5 уникальных.
+    // У каждой темы есть вопросы на 100, 200, 300, 400, 500 (с возрастающей сложностью)
+    
+    const MASTER_QUESTIONS = {};  // ключ: название темы, значение: массив вопросов
+
+    function addQuestion(topic, value, question, answer) {
+        if (!MASTER_QUESTIONS[topic]) MASTER_QUESTIONS[topic] = [];
+        MASTER_QUESTIONS[topic].push({ value, question, answer });
+    }
+
+    // ------------------------------------------------------------------
+    // 1. ЛИТЕРАТУРА
+    addQuestion("📖 Литература", 100, "Кто написал 'Войну и мир'?", "Лев Толстой");
+    addQuestion("📖 Литература", 200, "Автор 'Евгения Онегина'?", "Александр Пушкин");
+    addQuestion("📖 Литература", 300, "Кто создал Шерлока Холмса?", "Артур Конан Дойл");
+    addQuestion("📖 Литература", 400, "Роман 'Преступление и наказание' написал?", "Фёдор Достоевский");
+    addQuestion("📖 Литература", 500, "Какой роман принёс Булгакову мировую славу (опубликован посмертно)?", "Мастер и Маргарита");
+    
+    // 2. ГЕОГРАФИЯ
+    addQuestion("🌍 География", 100, "Столица Франции?", "Париж");
+    addQuestion("🌍 География", 200, "Самая длинная река в мире?", "Нил");
+    addQuestion("🌍 География", 300, "Самая высокая гора на Земле?", "Эверест (Джомолунгма)");
+    addQuestion("🌍 География", 400, "Самый большой океан?", "Тихий");
+    addQuestion("🌍 География", 500, "Назовите государство, занимающее целый материк", "Австралия");
+    
+    // 3. ИСТОРИЯ
+    addQuestion("📜 История", 100, "Первый человек в космосе?", "Юрий Гагарин");
+    addQuestion("📜 История", 200, "Год начала Второй мировой войны?", "1939");
+    addQuestion("📜 История", 300, "Кто открыл Америку в 1492 году?", "Христофор Колумб");
+    addQuestion("📜 История", 400, "Битва при Ватерлоо — год?", "1815");
+    addQuestion("📜 История", 500, "В каком году пала Берлинская стена?", "1989");
+    
+    // 4. НАУКА
+    addQuestion("⚛️ Наука", 100, "H₂O — это?", "Вода");
+    addQuestion("⚛️ Наука", 200, "Сколько планет в Солнечной системе?", "8");
+    addQuestion("⚛️ Наука", 300, "Скорость света в вакууме (км/с)?", "300 000");
+    addQuestion("⚛️ Наука", 400, "Автор теории эволюции?", "Чарльз Дарвин");
+    addQuestion("⚛️ Наука", 500, "Самый твёрдый минерал?", "Алмаз");
+    
+    // 5. ЖИВОТНЫЕ
+    addQuestion("🐾 Животные", 100, "Самое быстрое сухопутное животное?", "Гепард");
+    addQuestion("🐾 Животные", 200, "Самое большое животное на Земле?", "Синий кит");
+    addQuestion("🐾 Животные", 300, "Сколько сердец у осьминога?", "Три");
+    addQuestion("🐾 Животные", 400, "Какая птица не умеет летать, но быстро бегает?", "Страус");
+    addQuestion("🐾 Животные", 500, "Зверь, который строит плотины?", "Бобр");
+    
+    // 6. ФИЛОСОФИЯ
+    addQuestion("🧠 Философия", 100, "Кто сказал: «Я знаю, что я ничего не знаю»?", "Сократ");
+    addQuestion("🧠 Философия", 200, "Автор «Государства»?", "Платон");
+    addQuestion("🧠 Философия", 300, "«Cogito ergo sum» — чьи слова?", "Рене Декарт");
+    addQuestion("🧠 Философия", 400, "Немецкий философ, «Критика чистого разума»?", "Иммануил Кант");
+    addQuestion("🧠 Философия", 500, "Кто написал «Так говорил Заратустра»?", "Фридрих Ницше");
+    
+    // 7. ИСКУССТВО
+    addQuestion("🎨 Искусство", 100, "Автор «Моны Лизы»?", "Леонардо да Винчи");
+    addQuestion("🎨 Искусство", 200, "Кто нарисовал «Звёздную ночь»?", "Винсент Ван Гог");
+    addQuestion("🎨 Искусство", 300, "Скульптура «Давид» — автор?", "Микеланджело");
+    addQuestion("🎨 Искусство", 400, "Художник «Чёрного квадрата»?", "Казимир Малевич");
+    addQuestion("🎨 Искусство", 500, "Картина «Крик» — чьё произведение?", "Эдвард Мунк");
+    
+    // 8. МУЗЫКА (классическая и эстрада)
+    addQuestion("🎵 Музыка", 100, "Автор «Лунной сонаты»?", "Бетховен");
+    addQuestion("🎵 Музыка", 200, "Король поп-музыки?", "Майкл Джексон");
+    addQuestion("🎵 Музыка", 300, "Солист группы Queen?", "Фредди Меркьюри");
+    addQuestion("🎵 Музыка", 400, "Кто написал балет «Щелкунчик»?", "Пётр Чайковский");
+    addQuestion("🎵 Музыка", 500, "Самый известный вальс Иоганна Штрауса?", "Голубой Дунай");
+    
+    // 9. СПОРТ
+    addQuestion("🏆 Спорт", 100, "Сколько игроков в футбольной команде на поле?", "11");
+    addQuestion("🏆 Спорт", 200, "Родина дзюдо?", "Япония");
+    addQuestion("🏆 Спорт", 300, "Сколько колец на олимпийском флаге?", "5");
+    addQuestion("🏆 Спорт", 400, "Легендарный баскетболист №23?", "Майкл Джордан");
+    addQuestion("🏆 Спорт", 500, "В каком году Олимпийские игры прошли в Москве?", "1980");
+    
+    // 10. ФИЛЬМЫ СССР
+    addQuestion("🎬 Фильмы СССР", 100, "Кто сыграл Шурика в комедиях Гайдая?", "Александр Демьяненко");
+    addQuestion("🎬 Фильмы СССР", 200, "Фраза «Какая гадость эта ваша заливная рыба!» из какого фильма?", "Служебный роман");
+    addQuestion("🎬 Фильмы СССР", 300, "Режиссёр «Белого солнца пустыни»?", "Владимир Мотыль");
+    addQuestion("🎬 Фильмы СССР", 400, "Фильм про сыщика Глеба Жеглова", "Место встречи изменить нельзя");
+    addQuestion("🎬 Фильмы СССР", 500, "Актёр, сыгравший Дон Гуана в «Маленьких трагедиях»?", "Владимир Высоцкий");
+    
+    // 11. МУЗЫКА ИЗ ФИЛЬМОВ СССР
+    addQuestion("🎵 Муз.кино СССР", 100, "Песня «Крылатые качели» из какого фильма?", "Приключения Электроника");
+    addQuestion("🎵 Муз.кино СССР", 200, "«У природы нет плохой погоды» — фильм?", "Служебный роман");
+    addQuestion("🎵 Муз.кино СССР", 300, "Кто спел «Песенку о медведях» в «Кавказской пленнице»?", "Аида Ведищева");
+    addQuestion("🎵 Муз.кино СССР", 400, "Композитор музыки к «Бриллиантовой руке»?", "Александр Зацепин");
+    addQuestion("🎵 Муз.кино СССР", 500, "Из какого фильма песня «Есть только миг»?", "Земля Санникова");
+    
+    // 12. ЗАГАДКИ (логика)
+    addQuestion("🤔 Загадки", 100, "Висит груша, нельзя скушать", "Лампочка");
+    addQuestion("🤔 Загадки", 200, "Не лает, не кусает, а в дом не пускает", "Замок");
+    addQuestion("🤔 Загадки", 300, "Что можно приготовить, но нельзя съесть?", "Уроки");
+    addQuestion("🤔 Загадки", 400, "Кто говорит на всех языках?", "Эхо");
+    addQuestion("🤔 Загадки", 500, "Что идёт, не двигаясь с места?", "Время");
+    
+    // 13. НАРОДНЫЕ ПРОМЫСЛЫ (для старшего поколения)
+    addQuestion("🪆 Народные промыслы", 100, "Голубая роспись по фарфору", "Гжель");
+    addQuestion("🪆 Народные промыслы", 200, "Родина русской матрёшки?", "Сергиев Посад (или Семёнов) — принимается Семёнов");
+    addQuestion("🪆 Народные промыслы", 300, "Жостовские подносы — чем знамениты?", "Цветочные букеты на чёрном фоне");
+    addQuestion("🪆 Народные промыслы", 400, "Город кружевоплетения?", "Вологда");
+    addQuestion("🪆 Народные промыслы", 500, "Палех — что там производят?", "Лаковые миниатюры (шкатулки)");
+    
+    // 14. ЛЮБИМЫЕ ДАТЫ (советская эпоха)
+    addQuestion("📅 Любимые даты", 100, "Год полёта Гагарина?", "1961");
+    addQuestion("📅 Любимые даты", 200, "Олимпиада-80 в каком году?", "1980");
+    addQuestion("📅 Любимые даты", 300, "Год начала перестройки?", "1985");
+    addQuestion("📅 Любимые даты", 400, "В каком году вышли «Жигули» ВАЗ-2101?", "1970");
+    addQuestion("📅 Любимые даты", 500, "Год смерти Брежнева?", "1982");
+    
+    // 15. НОСТАЛЬГИЯ (журналы, передачи)
+    addQuestion("📺 Ностальгия", 100, "Сатирический журнал в СССР", "Крокодил");
+    addQuestion("📺 Ностальгия", 200, "Главная молодёжная газета?", "Комсомольская правда");
+    addQuestion("📺 Ностальгия", 300, "Телепередача о путешествиях с Познером в 90-х?", "Познер и Донахью");
+    addQuestion("📺 Ностальгия", 400, "Что означало ВЛКСМ?", "Всесоюзный Ленинский Коммунистический Союз Молодёжи");
+    addQuestion("📺 Ностальгия", 500, "Популярная радиопередача «С добрым утром!» — кто вёл?", "Юрий Борисович Левитан (или «Пионерская зорька» — точнее: Юрий Левитан)");
+    
+    // ДОПОЛНИТЕЛЬНО: проверяем, что у каждой темы есть все 5 стоимостей (100-500).
+    // Если нет — добавим резервные вопросы, чтобы никогда не было пустых ячеек
+    for (let topic in MASTER_QUESTIONS) {
+        const existing = new Set(MASTER_QUESTIONS[topic].map(q => q.value));
+        for (let v of [100,200,300,400,500]) {
+            if (!existing.has(v)) {
+                MASTER_QUESTIONS[topic].push({ value: v, question: `Вопрос из темы "${topic}" на ${v} очков`, answer: "Обсудите с ведущим" });
+            }
+        }
+        // сортируем по стоимости для порядка
+        MASTER_QUESTIONS[topic].sort((a,b) => a.value - b.value);
+    }
+    
+    // Получаем список всех доступных тем (ключи объекта)
+    const ALL_TOPICS = Object.keys(MASTER_QUESTIONS);
+    
+    // ==================== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ИГРЫ ====================
+    let currentCategories = [];     // 5 случайных тем
+    let currentBoard = {};          // { "тема": { 100: {...}, 200: {...} } }
+    let usedCells = new Set();       // "тема|100"
+    let playersList = [];
+    let currentModalValue = 0;
+    let currentModalCat = "";
+    
+    // DOM
+    const setupDiv = document.getElementById('setup');
+    const gameDiv = document.getElementById('game');
+    const boardDiv = document.getElementById('board');
+    const scoresDiv = document.getElementById('scores');
+    const modal = document.getElementById('modal');
+    const qTitle = document.getElementById('qTitle');
+    const questionText = document.getElementById('questionText');
+    const answerBlock = document.getElementById('answerBlock');
+    const playerSelect = document.getElementById('playerSelect');
+    
+    // ==================== ФУНКЦИИ ====================
+    function addPlayer() {
+        const name = document.getElementById('playerName').value.trim();
+        if (!name) return;
+        playersList.push({ name, score: 0 });
+        document.getElementById('playerName').value = '';
+        renderPlayers();
+    }
+    
+    function renderPlayers() {
+        const container = document.getElementById('players');
+        if (playersList.length === 0) {
+            container.innerHTML = '<span class="player-tag">—</span>';
+            return;
+        }
+        container.innerHTML = playersList.map(p => `<span class="player-tag">👤 ${p.name}</span>`).join('');
+    }
+    
+    // Выбор 5 случайных УНИКАЛЬНЫХ тем
+    function getRandomFiveThemes() {
+        const shuffled = [...ALL_TOPICS];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled.slice(0, 5);
+    }
+    
+    // Построить игровое поле на основе выбранных тем
+    function buildBoardFromThemes(themes) {
+        const newBoard = {};
+        for (let theme of themes) {
+            const questions = MASTER_QUESTIONS[theme];
+            const map = {};
+            for (let q of questions) {
+                map[q.value] = { question: q.question, answer: q.answer, value: q.value };
+            }
+            newBoard[theme] = map;
+        }
+        return newBoard;
+    }
+    
+    function renderBoard() {
+        boardDiv.innerHTML = '';
+        // Шапка: 5 тем
+        for (let cat of currentCategories) {
+            const header = document.createElement('div');
+            header.className = 'header';
+            header.textContent = cat;
+            boardDiv.appendChild(header);
+        }
+        // Ячейки: 5 рядов (100,200,300,400,500)
+        for (let val of [100, 200, 300, 400, 500]) {
+            for (let i = 0; i < currentCategories.length; i++) {
+                const cat = currentCategories[i];
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                const key = `${cat}|${val}`;
+                if (usedCells.has(key)) {
+                    cell.classList.add('used');
+                    cell.textContent = val;
+                } else {
+                    cell.textContent = val;
+                    cell.onclick = (function(c, v) { return function() { openQuestion(c, v); }; })(cat, val);
+                }
+                boardDiv.appendChild(cell);
+            }
+        }
+    }
+    
+    function renderScores() {
+        let html = '';
+        playerSelect.innerHTML = '';
+        for (let i = 0; i < playersList.length; i++) {
+            const p = playersList[i];
+            html += `<div class="score-row"><span>${p.name}</span><span style="background:#2b7a4b; color:white; padding:4px 14px; border-radius:40px;">${p.score}</span></div>`;
+            playerSelect.innerHTML += `<option value="${i}">${p.name}</option>`;
+        }
+        scoresDiv.innerHTML = html || '<div class="score-row">Нет игроков</div>';
+    }
+    
+    // СБРОС / НОВАЯ ИГРА: выбираем 5 новых случайных тем, сбрасываем использованные ячейки
+    function resetGameBoard() {
+        if (playersList.length === 0) {
+            alert("Сначала добавьте игроков на стартовом экране!");
+            return;
+        }
+        // 1. Выбрать 5 новых уникальных тем
+        currentCategories = getRandomFiveThemes();
+        // 2. Построить доску с вопросами по этим темам
+        currentBoard = buildBoardFromThemes(currentCategories);
+        // 3. Очистить использованные ячейки
+        usedCells.clear();
+        // 4. Перерисовать поле
+        renderBoard();
+        renderScores();
+    }
+    
+    function startGame() {
+        if (playersList.length === 0) {
+            alert("Добавьте хотя бы одного игрока!");
+            return;
+        }
+        setupDiv.style.display = 'none';
+        gameDiv.style.display = 'block';
+        resetGameBoard();  // сразу генерирует 5 случайных тем
+    }
+    
+    function exitToSetup() {
+        gameDiv.style.display = 'none';
+        setupDiv.style.display = 'block';
+        closeModal();
+    }
+    
+    function openQuestion(category, value) {
+        const qData = currentBoard[category]?.[value];
+        if (!qData) return;
+        const key = `${category}|${value}`;
+        if (usedCells.has(key)) return;
+        
+        currentModalCat = category;
+        currentModalValue = value;
+        qTitle.textContent = `${category} — ${value} очков`;
+        questionText.textContent = qData.question;
+        answerBlock.innerHTML = `<strong>✔️ ОТВЕТ:</strong> ${qData.answer}`;
+        answerBlock.style.display = 'none';
+        modal.style.display = 'flex';
+        
+        // Помечаем вопрос как использованный сразу
+        usedCells.add(key);
+        renderBoard();
+    }
+    
+    function showAnswer() {
+        answerBlock.style.display = 'block';
+    }
+    
+    function closeModal() {
+        modal.style.display = 'none';
+    }
+    
+    function award(sign) {
+        const idx = parseInt(playerSelect.value);
+        if (isNaN(idx) || !playersList[idx]) return;
+        playersList[idx].score += currentModalValue * sign;
+        renderScores();
+        closeModal();
+        
+        // Проверка окончания игры: все ли ячейки использованы (5 тем × 5 стоимостей = 25)
+        const totalCells = currentCategories.length * 5;
+        if (usedCells.size === totalCells) {
+            const winner = [...playersList].sort((a,b) => b.score - a.score)[0];
+            setTimeout(() => {
+                alert(`🏆 ИГРА ОКОНЧЕНА!\nПобедитель: ${winner.name} (${winner.score} очков) 🎉\nНажмите «Сбросить темы» для новой игры.`);
+            }, 100);
+        }
+    }
+    
+    // Глобальные привязки
+    window.addPlayer = addPlayer;
+    window.startGame = startGame;
+    window.resetGameBoard = resetGameBoard;
+    window.exitToSetup = exitToSetup;
+    window.showAnswer = showAnswer;
+    window.closeModal = closeModal;
+    window.award = award;
+</script>
+</body>
+</html>
